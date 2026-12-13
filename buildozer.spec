@@ -5,11 +5,9 @@ package.domain = org.test
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas
 version = 0.1
-# Жестко фиксируем стабильные версии, чтобы не было конфликтов
-requirements = python3==3.10.12,kivy==2.3.0,pyjnius==1.5.0,pygame
+requirements = python3,kivy,pygame
 orientation = landscape
 fullscreen = 1
-# Все настройки Android ОБЯЗАТЕЛЬНО в секции [app]
 android.api = 21
 android.minapi = 21
 android.ndk_api = 21
