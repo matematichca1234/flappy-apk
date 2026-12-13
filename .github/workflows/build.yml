@@ -12,12 +12,6 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Setup Android SDK (правильная настройка sdkmanager)
-        uses: android-actions/setup-android@v3
-        with:
-          # Это установит cmdline-tools и нужные build-tools автоматически
-          packages: 'platform-tools build-tools;33.0.0 platforms;android-21'
-
       - name: Install dependencies
         run: |
           sudo apt-get update
@@ -25,9 +19,31 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer cython
 
+      - name: Direct Download SDK & Aidl
+        run: |
+          # Создаем нужные папки
+          mkdir -p ~/.buildozer/android/platform/android-sdk/build-tools/33.0.0
+          mkdir -p ~/.buildozer/android/platform/android-sdk/platform-tools
+          
+          # Скачиваем build-tools 33 напрямую с Google
+          wget -q https://dl.google.com/android/repository/build-tools_r33-linux.zip -O build-tools.zip
+          unzip -q build-tools.zip -d ~/.buildozer/android/platform/android-sdk/build-tools/
+          
+          # Переименовываем папку (в архиве она может называться android-13)
+          if [ -d ~/.buildozer/android/platform/android-sdk/build-tools/android-13 ]; then
+            mv ~/.buildozer/android/platform/android-sdk/build-tools/android-13/* ~/.buildozer/android/platform/android-sdk/build-tools/33.0.0/
+            rmdir ~/.buildozer/android/platform/android-sdk/build-tools/android-13
+          fi
+          
+          # Проверяем, что aidl на месте
+          chmod +x ~/.buildozer/android/platform/android-sdk/build-tools/33.0.0/aidl || true
+          
+          # Создаем файл лицензии
+          mkdir -p ~/.buildozer/android/platform/android-sdk/licenses
+          echo -e "\n8933bad161af4b6a5b573652ffc7aaf3aee85a47" > ~/.buildozer/android/platform/android-sdk/licenses/android-sdk-license
+
       - name: Build APK
         run: |
-          # Buildozer теперь увидит sdkmanager через PATH
           buildozer -v android debug
 
       - name: Upload APK
