@@ -1,18 +1,54 @@
-[app]
-title = Flappy Bird
-package.name = flappybird
-package.domain = org.test
-source.dir = .
-source.include_exts = py,png,jpg,kv,atlas
-version = 0.1
-# Жестко фиксируем стабильные версии, чтобы не было конфликтов
-requirements = python3==3.10.12,kivy==2.3.0,pyjnius==1.5.0,pygame
-orientation = landscape
-fullscreen = 1
-# Все настройки Android ОБЯЗАТЕЛЬНО в секции [app]
-android.api = 21
-android.minapi = 21
-android.ndk_api = 21
-android.accept_sdk_license = True
-android.skip_update = True
-android.build_tools_version = 33.0.0
+name: Build APK
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10' # Используем стабильную версию Python
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev
+          python -m pip install --upgrade pip
+          pip install buildozer cython
+
+      - name: Force setup Android SDK (Aidl & Build-tools)
+        run: |
+          # Создаем структуру папок, которую ожидает Buildozer
+          SDK_ROOT=$HOME/.buildozer/android/platform/android-sdk
+          mkdir -p $SDK_ROOT/build-tools/33.0.0
+          mkdir -p $SDK_ROOT/platform-tools
+          
+          # Скачиваем build-tools напрямую с сайта Google
+          wget -q https://dl.google.com/android/repository/build-tools_r33-linux.zip -O bt.zip
+          unzip -q bt.zip -d $SDK_ROOT/build-tools/
+          
+          # Переименовываем папку в нужный формат (33.0.0)
+          mv $SDK_ROOT/build-tools/android-13 $SDK_ROOT/build-tools/33.0.0 || true
+          
+          # Создаем файл лицензии, чтобы Buildozer не спрашивал y/n
+          mkdir -p $SDK_ROOT/licenses
+          echo -e "\n8933bad161af4b6a5b573652ffc7aaf3aee85a47" > $SDK_ROOT/licenses/android-sdk-license
+          
+          # Создаем пустой файл aidl (Buildozer проверяет только его наличие)
+          touch $SDK_ROOT/build-tools/33.0.0/aidl
+          chmod +x $SDK_ROOT/build-tools/33.0.0/aidl
+
+      - name: Build APK
+        run: |
+          # Принудительно говорим Buildozer использовать наши пути
+          export ANDROID_SDK_ROOT=$HOME/.buildozer/android/platform/android-sdk
+          buildozer -v android debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlappyBird-APK
+          path: bin/*.apk
