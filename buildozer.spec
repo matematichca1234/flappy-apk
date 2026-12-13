@@ -14,5 +14,3 @@ android.api = 21
 android.minapi = 21
 android.ndk_api = 21
 android.accept_sdk_license = True
-android.skip_update = True
-android.build_tools_version = 33.0.0
