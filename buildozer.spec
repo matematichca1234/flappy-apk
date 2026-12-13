@@ -8,8 +8,6 @@ version = 0.1
 requirements = python3,kivy,pygame
 orientation = landscape
 fullscreen = 1
-
-[buildozer]
 android.api = 21
 android.minapi = 21
 android.ndk_api = 21
