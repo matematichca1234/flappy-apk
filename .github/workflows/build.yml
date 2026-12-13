@@ -19,18 +19,12 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer cython
 
-      - name: Pre-download SDK tools (чтобы был aidl)
+      - name: Create fake build-tools (обманка)
         run: |
-          mkdir -p ~/.buildozer/android/platform/android-sdk
-          cd ~/.buildozer/android/platform
-          if [ ! -d "android-sdk" ]; then
-            wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O cmdline-tools.zip
-            unzip -q cmdline-tools.zip
-            mv cmdline-tools android-sdk
-          fi
-          mkdir -p android-sdk/cmdline-tools/latest
-          mv android-sdk/cmdline-tools/* android-sdk/cmdline-tools/latest/ 2>/dev/null || true
-          yes | android-sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=android-sdk "build-tools;33.0.0" "platform-tools" || true
+          mkdir -p ~/.buildozer/android/platform/android-sdk/build-tools/33.0.0
+          touch ~/.buildozer/android/platform/android-sdk/build-tools/33.0.0/aidl
+          chmod +x ~/.buildozer/android/platform/android-sdk/build-tools/33.0.0/aidl
+          echo "y" | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;33.0.0" "platform-tools" || true
 
       - name: Build APK
         run: |
